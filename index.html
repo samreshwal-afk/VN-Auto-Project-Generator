@@ -3,115 +3,160 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VN Auto Project Generator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VN Auto Studio</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10111b;color:white;font-family:Arial,sans-serif;padding:20px}
-.app{max-width:650px;margin:auto}
-h1{color:#9b8cff;text-align:center}
-p{color:#bbb;line-height:1.6}
-.panel{background:#1d1e2d;padding:18px;border-radius:15px;margin:16px 0}
-label{display:block;margin:14px 0 8px}
-input,select,button{width:100%;padding:13px;border-radius:9px;border:1px solid #444;background:#292a3c;color:white}
-button{background:#7559f5;border:0;font-weight:bold;margin-top:15px}
-#status{color:#b5a8ff;margin-top:15px}
+body{margin:0;background:#0b0c14;color:white;font-family:Arial;padding:18px}
+main{max-width:650px;margin:auto}
+h1{text-align:center;color:#a99aff}
+.sub{text-align:center;color:#aaa}
+.card{background:#191b29;border:1px solid #303247;padding:18px;border-radius:16px;margin:16px 0}
+label{display:block;margin:14px 0 8px;color:#ccc}
+input,select,textarea,button{width:100%;padding:13px;border-radius:10px;background:#25283a;color:white;border:1px solid #41445c}
+textarea{min-height:90px}
+button{background:#795cf5;border:0;font-weight:bold;margin-top:15px}
+#status{color:#b6a5ff;margin-top:15px}
+#timeline{display:flex;gap:3px;overflow-x:auto;padding:12px 0}
+.clip{background:#000;border:1px solid #a99aff;min-width:38px;height:65px}
+small{color:#aaa}
 </style>
 </head>
 <body>
-<div class="app">
-<h1>VN Auto Project Generator</h1>
-<p>Upload your song, analyse beats and prepare a black clip editing timeline.</p>
+<main>
+<h1>VN AUTO STUDIO</h1>
+<p class="sub">Smart Video Project Generator</p>
 
-<div class="panel">
-<h3>1. Upload Song</h3>
+<div class="card">
+<h3>01. Upload Original VN Project</h3>
+<input type="file" id="project">
+<h3>02. Upload Song</h3>
 <input type="file" id="song" accept="audio/*">
+<p id="songInfo">No song selected</p>
+</div>
 
-<h3>2. Project Duration</h3>
+<div class="card">
+<h3>03. Project Duration</h3>
 <select id="duration">
 <option value="auto">Auto - Full Song</option>
 <option value="45">45 Seconds</option>
 <option value="60">1 Minute</option>
 <option value="custom">Custom</option>
 </select>
-
-<input id="custom" type="number" placeholder="Custom duration in seconds">
-
-<h3>3. VN Project File</h3>
-<input type="file" id="vnfile">
-
-<button onclick="analyse()">Analyse Song</button>
-<div id="status"></div>
+<input type="number" id="custom" placeholder="Custom seconds">
 </div>
 
-<div class="panel">
-<h3>Project Information</h3>
-<p id="info">No song analysed yet.</p>
+<div class="card">
+<h3>04. Editing Style</h3>
+<select id="style">
+<option>Behind The Scenes (BTS)</option>
+<option>Cinematic</option>
+<option>Romantic</option>
+<option>Attitude</option>
+<option>Gaming</option>
+<option>Travel</option>
+<option>Wedding</option>
+<option>Vlog</option>
+<option>Music Video</option>
+<option>Custom</option>
+</select>
+<label>Editing Instructions</label>
+<textarea id="prompt" placeholder="Describe your editing style..."></textarea>
+</div>
+
+<div class="card">
+<h3>05. Clip Settings</h3>
+<select id="quantity">
+<option value="auto">Automatic clip quantity</option>
+<option value="15">Around 15 clips</option>
+<option value="25">Around 25 clips</option>
+<option value="40">Around 40 clips</option>
+</select>
+<button onclick="analyse()">ANALYSE SONG & BUILD TIMELINE</button>
+<p id="status"></p>
 <div id="timeline"></div>
+<p id="details"></p>
 </div>
+
+<div class="card">
+<h3>06. Export VN Project</h3>
+<p>Target: Editable VN project with song and black placeholder clips.</p>
+<button disabled>VN EXPORT ENGINE - COMING NEXT</button>
+<small>Original VN project format compatibility is not yet implemented.</small>
 </div>
+</main>
 
 <script>
-let audioBuffer;
-
 async function analyse(){
- const file=document.getElementById('song').files[0];
+ const song=document.getElementById('song').files[0];
+ const project=document.getElementById('project').files[0];
  const status=document.getElementById('status');
- if(!file){alert('Please upload a song first');return;}
+
+ if(!song){status.textContent='Upload a song first.';return;}
+ if(!project){status.textContent='Upload your original VN project first.';return;}
 
  status.textContent='Analysing song...';
 
  try{
   const ctx=new AudioContext();
-  const buffer=await ctx.decodeAudioData(await file.arrayBuffer());
-  const samples=buffer.getChannelData(0);
-  const rate=buffer.sampleRate;
-  const choice=document.getElementById('duration').value;
-  let duration=buffer.duration;
+  const audio=await ctx.decodeAudioData(await song.arrayBuffer());
+  const samples=audio.getChannelData(0);
+  let duration=audio.duration;
+  const mode=document.getElementById('duration').value;
 
-  if(choice==='45')duration=Math.min(45,duration);
-  if(choice==='60')duration=Math.min(60,duration);
-  if(choice==='custom'){
-   const custom=Number(document.getElementById('custom').value);
-   if(!custom||custom<=0)throw Error('Enter custom duration');
-   duration=Math.min(custom,duration);
+  if(mode==='45')duration=Math.min(duration,45);
+  if(mode==='60')duration=Math.min(duration,60);
+  if(mode==='custom'){
+   const n=Number(document.getElementById('custom').value);
+   if(!n||n<=0)throw Error('Enter valid duration');
+   duration=Math.min(duration,n);
   }
 
-  const step=Math.floor(rate*0.02);
-  let energy=[];
-  for(let i=0;i<duration*rate;i+=step){
-   let sum=0;
-   for(let j=i;j<Math.min(i+step,samples.length);j+=4)
-    sum+=samples[j]*samples[j];
-   energy.push(Math.sqrt(sum/Math.max(1,Math.ceil((Math.min(i+step,samples.length)-i)/4))));
-  }
+  const requested=document.getElementById('quantity').value;
+  let clips=[];
+  let points=[0];
 
-  let peaks=[];
-  for(let i=2;i<energy.length-2;i++){
-   if(energy[i]>energy[i-1]&&energy[i]>=energy[i+1]&&energy[i]>0.025)
-    peaks.push(i*0.02);
-  }
-
-  let clips=[],last=0;
-  for(const peak of peaks){
-   if(peak-last>=0.45){
-    clips.push({start:last,end:peak,duration:peak-last});
-    last=peak;
+  if(requested==='auto'){
+   const step=Math.floor(audio.sampleRate*.05);
+   let energy=[];
+   for(let i=0;i<duration*audio.sampleRate;i+=step){
+    let sum=0,count=0;
+    for(let j=i;j<Math.min(i+step,samples.length);j+=4){
+     sum+=samples[j]*samples[j];count++;
+    }
+    energy.push(Math.sqrt(sum/Math.max(count,1)));
    }
+   let last=0;
+   for(let i=2;i<energy.length-2;i++){
+    if(energy[i]>energy[i-1]&&energy[i]>energy[i+1]&&
+       energy[i]>.025&&i*.05-last>=1.2){
+     points.push(i*.05);last=i*.05;
+    }
+   }
+   points.push(duration);
+   for(let i=1;i<points.length;i++)
+    clips.push({start:points[i-1],end:points[i]});
+  }else{
+   const n=Number(requested);
+   for(let i=0;i<n;i++)
+    clips.push({start:duration*i/n,end:duration*(i+1)/n});
   }
-  if(last<duration)clips.push({start:last,end:duration,duration:duration-last});
-
-  document.getElementById('info').textContent=
-   'Song: '+file.name+' | Duration: '+duration.toFixed(2)+' sec | Detected peaks: '+peaks.length;
 
   document.getElementById('timeline').innerHTML=
-   clips.map((c,i)=>`<p>Black Clip ${i+1}: ${c.start.toFixed(2)}s - ${c.end.toFixed(2)}s (${c.duration.toFixed(2)}s)</p>`).join('');
+   clips.map(()=>'<div class="clip" title="Black placeholder"></div>').join('');
 
-  status.textContent='Analysis complete! Timeline generated.';
+  document.getElementById('details').textContent=
+   'Song: '+song.name+
+   ' | Duration: '+duration.toFixed(2)+' sec'+
+   ' | Clips: '+clips.length+
+   ' | Style: '+document.getElementById('style').value+
+   ' | Instructions: '+document.getElementById('prompt').value;
+
+  status.textContent='Analysis complete! Timeline preview generated.';
   await ctx.close();
  }catch(e){status.textContent='Error: '+e.message;}
 }
 </script>
 </body>
-  </html>
-  
+ </html>
+ 
